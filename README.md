@@ -2,6 +2,7 @@
 
 [![在线版](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E7%89%88-GitHub%20Pages-2ea44f)](https://zzxzs0718-lang.github.io/pemfc-learn/)
 [![离线](https://img.shields.io/badge/%E7%A6%BB%E7%BA%BF-%E5%8F%8C%E5%87%BB%20index.html-lightgrey)](https://github.com/zzxzs0718-lang/pemfc-learn)
+![license](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-lightgrey)
 
 
 《质子交换膜燃料电池水热管理》（焦魁 等）的伴读网页。离线可用，双击 `index.html` 即可。
@@ -59,3 +60,9 @@ pemfc-learn/
 
 正文中的「（p.N）」指**这份 PDF 的页序号**（书内印刷页码 = PDF 页码 − 20）。
 交互演示与数据图均为教学简化模型（集总参数、Springer 关联式、Tafel 型极化），用于说明趋势与量级，不作设计依据——简化点写在各图图注里。
+
+## 许可
+
+本站内容（文字、图表、代码示例）采用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans) 许可：
+**署名 · 非商业性使用 · 相同方式共享**。完整法律文本见 `LICENSE`。
+

@@ -1,5 +1,9 @@
 # PEMFC 《质子交换膜燃料电池水热管理》 · 边读边学
 
+[![在线版](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E7%89%88-GitHub%20Pages-2ea44f)](https://zzxzs0718-lang.github.io/pemfc-learn/)
+[![离线](https://img.shields.io/badge/%E7%A6%BB%E7%BA%BF-%E5%8F%8C%E5%87%BB%20index.html-lightgrey)](https://github.com/zzxzs0718-lang/pemfc-learn)
+
+
 《质子交换膜燃料电池水热管理》（焦魁 等）的伴读网页。离线可用，双击 `index.html` 即可。
 
 ## 怎么用

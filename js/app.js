@@ -14,6 +14,8 @@
     }
     CHAPTERS.sort(function (a, b) { return (a.num || 0) - (b.num || 0); });
   })();
+  var CHAPTER_BY_ID = {};
+  CHAPTERS.forEach(function (c) { CHAPTER_BY_ID[c.id] = c; });
 
   var PKEY = 'pemfc-progress-v1';
   var TKEY = 'pemfc-theme';
@@ -99,14 +101,23 @@
     return { total: total, read: read };
   }
   function chapterById(id) {
-    for (var i = 0; i < CHAPTERS.length; i++) if (CHAPTERS[i].id === id) return CHAPTERS[i];
-    return null;
+    return CHAPTER_BY_ID[id] || null;
   }
   function demoNames() {
     var o = window.DEMOS || {}, n = 0;
     for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) n++;
     return n;
   }
+  var CONTENT_STATS = (function () {
+    var formulas = 0, extensions = 0;
+    CHAPTERS.forEach(function (c) {
+      c.sections.forEach(function (s) {
+        (s.blocks || []).forEach(function (b) { if (b.type === 'formula') formulas++; });
+      });
+      extensions += (c.extend || []).length;
+    });
+    return { formulas: formulas, extensions: extensions, demos: demoNames() };
+  })();
 
   /* ---------- 侧栏 ---------- */
   function buildSidebar(activeId, activeSec) {
@@ -241,6 +252,8 @@
   function renderChapter(c, activeSec) {
     var h = [];
     var nSec = c.sections.length;
+    var read = P.read[c.id] || {};
+    var readN = readCount(c);
     h.push('<div class="wrap">');
     h.push('<div class="chapter-head">');
     h.push('<div class="eyebrow"><span>第 ' + c.num + ' 章</span><span>·</span><span title="页码为此 PDF 文件的页序号">PDF p.' + (c.pages || '') + '</span>' +
@@ -250,7 +263,7 @@
     if (c.intro) h.push('<p class="lede">' + inline(c.intro) + '</p>');
     h.push('<div class="chips">');
     h.push('<span class="chip a">' + nSec + ' 节</span>');
-    h.push('<span class="chip">已读 ' + readCount(c) + ' / ' + nSec + '</span>');
+    h.push('<span class="chip">已读 ' + readN + ' / ' + nSec + '</span>');
     if (c.terms && c.terms.length) h.push('<span class="chip">' + c.terms.length + ' 个术语</span>');
     if (c.quiz && c.quiz.length) h.push('<span class="chip">' + c.quiz.length + ' 题自测</span>');
     h.push('</div>');
@@ -266,7 +279,7 @@
     h.push('</div>');
 
     c.sections.forEach(function (s, si) {
-      var isRead = (P.read[c.id] || {})[s.id];
+      var isRead = read[s.id];
       h.push('<section class="sec" id="sec-' + s.id + '">');
       h.push('<h2><span class="sec-tag">' + (s.id || ('§' + (si + 1))) + '</span>' + inline(stripNum(s.title, s.id)) +
         '<button class="mark-btn ' + (isRead ? 'on' : '') + '" data-read-ch="' + c.id + '" data-read-sec="' + s.id + '">' +
@@ -333,25 +346,19 @@
   function renderHome() {
     var pc = progressCounts();
     var t = pc.total;
-    var nf = 0;
-    CHAPTERS.forEach(function (c) {
-      c.sections.forEach(function (s) {
-        (s.blocks || []).forEach(function (b) { if (b.type === 'formula') nf++; });
-      });
-    });
-    var ne = 0;
-    CHAPTERS.forEach(function (c) { ne += (c.extend || []).length; });
+    var nf = CONTENT_STATS.formulas;
+    var ne = CONTENT_STATS.extensions;
     var h = [];
     h.push('<div class="wrap">');
     h.push('<section class="hero">');
     h.push('<p class="eyebrow">精读工作台 · 8 章 · ' + t + ' 节</p>');
     h.push('<h1>水多了“淹”，水少了“干”——<br>PEMFC 的一切都卡在这<em>一线之间</em>。</h1>');
     h.push('<p class="sub">这是《质子交换膜燃料电池水热管理》（焦魁 等）的伴读网页：把八章拆成 ' + t +
-      ' 个能一口气读完的小节，每节配机制讲解、公式、可拖动的仿真和一道自测。按左侧目录走一遍，你会从“背公式”变成“能解释现象”。</p>');
+      ' 个能一口气读完的小节。每节先把机制讲清楚，相关处补公式；章末配自测与延伸题，部分小节附可拖动演示。按左侧目录走一遍，你会从“背公式”变成“能解释现象”。</p>');
     h.push('<div class="hero-stats">');
     h.push('<div class="stat"><b>' + t + '</b><span>可读小节</span></div>');
     h.push('<div class="stat"><b>' + nf + '</b><span>个公式讲解</span></div>');
-    h.push('<div class="stat"><b>' + demoNames() + '</b><span>个交互演示</span></div>');
+    h.push('<div class="stat"><b>' + CONTENT_STATS.demos + '</b><span>个交互演示</span></div>');
     h.push('<div class="stat"><b>' + ne + '</b><span>道延伸思考</span></div>');
     h.push('<div class="stat"><b>' + Math.round(pc.read / (t || 1) * 100) + '%</b><span>你的进度</span></div>');
     h.push('</div>');
@@ -360,11 +367,11 @@
 
     var last = P.last && chapterById(P.last.ch);
     if (last) {
-      h.push('<a class="ch-card" href="#/' + last.id + (P.last.sec ? '/' + P.last.sec : '') + '" style="margin-top:22px;flex-direction:row;align-items:center;gap:16px;padding:15px 20px">' +
-        '<span style="font-size:18px;color:var(--accent)">▸</span>' +
-        '<span style="flex:1 1 auto"><b style="font-size:14.5px">继续上次：第 ' + last.num + ' 章 · ' + inline(last.title) + '</b>' +
-        '<p style="margin:3px 0 0">' + (P.last.sec ? '上次读到 §' + P.last.sec : '上次停在章首') + '</p></span>' +
-        '<span style="color:var(--accent);font-size:13px;white-space:nowrap">接着读 →</span></a>');
+      h.push('<a class="ch-card home-link-card continue-card" href="#/' + last.id + (P.last.sec ? '/' + P.last.sec : '') + '">' +
+        '<span class="home-link-icon">▸</span>' +
+        '<span class="home-link-copy"><b>继续上次：第 ' + last.num + ' 章 · ' + inline(last.title) + '</b>' +
+        '<p>' + (P.last.sec ? '上次读到 §' + P.last.sec : '上次停在章首') + '</p></span>' +
+        '<span class="home-link-action">接着读 →</span></a>');
     }
 
     h.push('<h2 class="section-title">八章 · 一条主线<small>从单电池的一片膜电极，一路推到整车系统</small></h2>');
@@ -389,17 +396,17 @@
     h.push(tipCard('③ 章末：先自测，再延伸', '选择题查漏，标「延伸思考」的开放题查你**能不能迁移**——答案默认折叠，先写三行再点开。答错的回读对应小节。'));
     h.push('</div>');
 
-    h.push('<a class="ch-card" href="#/extend" style="margin-top:26px;flex-direction:row;align-items:center;gap:18px;padding:18px 20px">' +
-      '<span style="font-size:22px">?</span>' +
-      '<span style="flex:1 1 auto"><b style="font-size:15px">延伸思考：' + ne + ' 道超出书本的开放题</b>' +
-      '<p style="margin:4px 0 0">分四类——概念深挖 / 定量计算 / 工程设计 / 科研前沿。每题带提示链与参考要点，答案折叠，先写再看。</p></span>' +
-      '<span style="color:var(--accent);font-size:13px;white-space:nowrap">去刷题 →</span></a>');
+    h.push('<a class="ch-card home-link-card extend-card" href="#/extend">' +
+      '<span class="home-link-icon">?</span>' +
+      '<span class="home-link-copy"><b>延伸思考：' + ne + ' 道超出书本的开放题</b>' +
+      '<p>分四类——概念深挖 / 定量计算 / 工程设计 / 科研前沿。每题带提示链与参考要点，答案折叠，先写再看。</p></span>' +
+      '<span class="home-link-action">去刷题 →</span></a>');
 
-    h.push('<a class="ch-card" href="#/prep" style="margin-top:12px;flex-direction:row;align-items:center;gap:18px;padding:18px 20px">' +
-      '<span style="font-size:22px">✦</span>' +
-      '<span style="flex:1 1 auto"><b style="font-size:15px">开读准备：要补哪些课、要装哪些软件</b>' +
-      '<p style="margin:4px 0 0">热力学/电化学/传质的最低门槛自查表 + 10 款软件的用途与学到什么程度 + 四周路线。</p></span>' +
-      '<span style="color:var(--accent);font-size:13px;white-space:nowrap">去看看 →</span></a>');
+    h.push('<a class="ch-card home-link-card prep-card" href="#/prep">' +
+      '<span class="home-link-icon">✦</span>' +
+      '<span class="home-link-copy"><b>开读准备：要补哪些课、要装哪些软件</b>' +
+      '<p>热力学/电化学/传质的最低门槛自查表 + 10 款软件的用途与学到什么程度 + 四周路线。</p></span>' +
+      '<span class="home-link-action">去看看 →</span></a>');
 
     h.push('<div class="keypoints" style="margin-top:34px">');
     h.push('<h4>读之前，先记住这三个数</h4>');
@@ -414,8 +421,8 @@
   }
 
   function tipCard(t, d) {
-    return '<div class="ch-card" style="cursor:default"><h3 style="font-size:15px">' + t + '</h3>' +
-      '<p style="font-size:13px">' + d + '</p></div>';
+    return '<div class="ch-card" style="cursor:default"><h3 style="font-size:15px">' + inline(t) + '</h3>' +
+      '<p style="font-size:13px">' + inline(d) + '</p></div>';
   }
 
   function cellMapSVG() {
@@ -429,7 +436,7 @@
       { x: 510, w: 42, c: 'var(--heat)', o: 0.16, t: '双极板' }
     ];
     var s = [];
-    s.push('<svg viewBox="0 0 720 250" role="img" aria-label="PEMFC 单电池层状结构示意">');
+    s.push('<svg class="cellmap-wide" viewBox="0 0 720 250" role="img" aria-label="PEMFC 单电池层状结构示意">');
     s.push('<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
       '<path d="M0 0 L10 5 L0 10 z" fill="var(--ink-2)"/></marker>' +
       '<marker id="ahb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
@@ -464,7 +471,45 @@
     s.push('<text x="300" y="206" font-size="11" fill="var(--heat)">热 Q 必须导出</text>');
     s.push('<text x="360" y="240" font-size="10.5" fill="var(--ink-3)">膜电极（MEA）＝ GDL + CL + PEM 的对称三明治</text>');
     s.push('</svg>');
-    return '<div class="cellmap">' + s.join('') + '</div>';
+
+    var compact = [];
+    var compactLayers = [
+      { x: 19, w: 40, c: 'var(--heat)', o: 0.16, t: '双极板' },
+      { x: 64, w: 34, c: 'var(--ink-2)', o: 0.14, t: 'GDL' },
+      { x: 103, w: 27, c: 'var(--key-line)', o: 0.18, t: 'CL' },
+      { x: 135, w: 50, c: 'var(--accent)', o: 0.30, t: 'PEM' },
+      { x: 190, w: 27, c: 'var(--key-line)', o: 0.18, t: 'CL' },
+      { x: 222, w: 34, c: 'var(--ink-2)', o: 0.14, t: 'GDL' },
+      { x: 261, w: 40, c: 'var(--heat)', o: 0.16, t: '双极板' }
+    ];
+    compact.push('<svg class="cellmap-compact" viewBox="0 0 320 260" role="img" aria-label="PEMFC 单电池层状结构紧凑示意">');
+    compact.push('<defs><marker id="ahc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
+      '<path d="M0 0 L10 5 L0 10 z" fill="var(--ink-2)"/></marker>' +
+      '<marker id="ahcb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
+      '<path d="M0 0 L10 5 L0 10 z" fill="var(--h2)"/></marker></defs>');
+    compactLayers.forEach(function (L) {
+      compact.push('<rect x="' + L.x + '" y="88" width="' + L.w + '" height="88" rx="3" fill="' + L.c +
+        '" fill-opacity="' + L.o + '" stroke="var(--line-2)" stroke-width="1"/>');
+      compact.push('<text x="' + (L.x + L.w / 2) + '" y="136" text-anchor="middle" font-size="10.5" fill="var(--ink-2)">' + L.t + '</text>');
+    });
+    compact.push('<path d="M39 88 V40 H136 M184 40 H281 V88" fill="none" stroke="var(--ink-2)" stroke-width="1.4"/>');
+    compact.push('<rect x="136" y="26" width="48" height="28" rx="4" fill="var(--panel)" stroke="var(--ink-2)" stroke-width="1.2"/>');
+    compact.push('<text x="160" y="44" text-anchor="middle" font-size="10.5" fill="var(--ink-2)">负载</text>');
+    compact.push('<text x="160" y="16" text-anchor="middle" font-size="10.5" fill="var(--ink-3)">e⁻ 走外电路</text>');
+    compact.push('<path d="M4 160 H59" stroke="var(--h2)" stroke-width="1.6" marker-end="url(#ahcb)" fill="none"/>');
+    compact.push('<text x="5" y="151" font-size="11.5" fill="var(--h2)">H₂</text>');
+    compact.push('<path d="M316 160 H255" stroke="var(--heat)" stroke-width="1.6" marker-end="url(#ahc)" fill="none"/>');
+    compact.push('<text x="286" y="151" font-size="11.5" fill="var(--heat)">O₂</text>');
+    compact.push('<path d="M113 193 H207" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ahc)" fill="none"/>');
+    compact.push('<text x="160" y="211" text-anchor="middle" font-size="10.5" fill="var(--accent)">H⁺ 穿过膜</text>');
+    compact.push('<path d="M160 176 V226" stroke="var(--heat)" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#ahc)" fill="none"/>');
+    compact.push('<text x="91" y="241" text-anchor="middle" font-size="10.5" fill="var(--heat)">热 Q 导出</text>');
+    compact.push('<path d="M244 176 V226" stroke="var(--water)" stroke-width="1.6" marker-end="url(#ahc)" fill="none"/>');
+    compact.push('<text x="258" y="241" font-size="10.5" fill="var(--water)">H₂O 排出</text>');
+    compact.push('<text x="160" y="257" text-anchor="middle" font-size="10" fill="var(--ink-3)">MEA = GDL + CL + PEM 对称三明治</text>');
+    compact.push('</svg>');
+
+    return '<div class="cellmap">' + s.join('') + compact.join('') + '</div>';
   }
 
   /* ---------- 渲染：公式速查 ---------- */
@@ -791,6 +836,16 @@
   }
 
   /* ---------- 交互绑定 ---------- */
+  var quizQs = new WeakMap();
+  var quizOut = new WeakMap();
+  var quizOpts = new WeakMap();
+
+  function quizOptions(q) {
+    var opts = quizOpts.get(q);
+    if (!opts) { opts = $$('.opt', q); quizOpts.set(q, opts); }
+    return opts;
+  }
+
   function mountDemos(root) {
     $$('[data-demo]', root).forEach(function (box) {
       var id = box.getAttribute('data-demo');
@@ -814,18 +869,17 @@
 
   function onViewClick(ev) {
     var target = ev.target;
-    var more = target.closest ? target.closest('#tocMore') : null;
-    if (more) {
+    var action = target.closest ? target.closest('#tocMore,.mark-btn,.opt') : null;
+    if (action && action.id === 'tocMore') {
       var box = $('#tocInline');
       if (box) {
         var collapsed = box.classList.toggle('collapsed');
-        more.textContent = collapsed ? '展开全部目录 ▾' : '收起目录 ▴';
+        action.textContent = collapsed ? '展开全部目录 ▾' : '收起目录 ▴';
       }
       return;
     }
-    var markBtn = target.closest ? target.closest('.mark-btn') : null;
-    if (markBtn) { toggleRead(markBtn); return; }
-    var opt = target.closest ? target.closest('.opt') : null;
+    if (action && action.classList.contains('mark-btn')) { toggleRead(action); return; }
+    var opt = action && action.classList.contains('opt') ? action : null;
     if (!opt) return;
       var q = opt.parentNode;
       if (!q || q.getAttribute('data-locked') === '1') return;
@@ -833,7 +887,7 @@
       var picked = parseInt(opt.getAttribute('data-i'), 10);
       q.setAttribute('data-locked', '1');
       q.setAttribute('data-correct', picked === ans ? '1' : '0');
-      $$('.opt', q).forEach(function (o) {
+      quizOptions(q).forEach(function (o) {
         var i = parseInt(o.getAttribute('data-i'), 10);
         o.classList.add('locked');
         if (i === ans) o.classList.add('ok');
@@ -847,7 +901,8 @@
   function scoreQuiz(quizEl) {
     if (!quizEl) return;
     var chId = quizEl.getAttribute('data-quiz-ch');
-    var qs = $$('.q', quizEl);
+    var qs = quizQs.get(quizEl);
+    if (!qs) { qs = $$('.q', quizEl); quizQs.set(quizEl, qs); }
     var total = qs.length, locked = 0, right = 0;
     for (var i = 0; i < total; i++) {
       if (qs[i].getAttribute('data-locked') === '1') {
@@ -855,7 +910,11 @@
         if (qs[i].getAttribute('data-correct') === '1') right++;
       }
     }
-    var out = $('.quiz-score', quizEl);
+    var out = quizOut.get(quizEl);
+    if (!out) {
+      out = $('.quiz-score', quizEl);
+      if (out) quizOut.set(quizEl, out);
+    }
     if (!out) return;
     if (locked === total) {
       var rec = P.quiz[chId] || { best: 0 };
@@ -884,49 +943,92 @@
   function bindSearch() {
     var fs = $('#fSearch');
     if (fs) {
+      var fGroups = null;
+      var fText = new WeakMap();
+      function formulaGroups() {
+        if (!fGroups) {
+          fGroups = $$('#fList .fgroup').map(function (g) {
+            return { el: g, items: $$('.f-item', g) };
+          });
+        }
+        return fGroups;
+      }
+      function formulaText(it) {
+        var text = fText.get(it);
+        if (text === undefined) {
+          text = (it.getAttribute('data-text') || '').toLowerCase();
+          fText.set(it, text);
+        }
+        return text;
+      }
       fs.addEventListener('input', function () {
         var q = fs.value.trim().toLowerCase();
-        $$('#fList .fgroup').forEach(function (g) {
+        formulaGroups().forEach(function (g) {
           var shown = 0;
-          $$('.f-item', g).forEach(function (it) {
-            var hit = !q || (it.getAttribute('data-text') || '').toLowerCase().indexOf(q) >= 0;
+          g.items.forEach(function (it) {
+            var hit = !q || formulaText(it).indexOf(q) >= 0;
             it.style.display = hit ? '' : 'none';
             if (hit) shown++;
           });
-          g.style.display = shown ? '' : 'none';
+          g.el.style.display = shown ? '' : 'none';
         });
       });
     }
+    var es = $('#eSearch');
     var extAll = $('#extAll');
+    var flts = $$('.filter-flt');
+    var extDetails = null;
+    var extGroups = null;
+    var extText = new WeakMap();
+    function allExtDetails() {
+      if (!extDetails) extDetails = $$('.ext-d');
+      return extDetails;
+    }
+    function allExtGroups() {
+      if (!extGroups) {
+        extGroups = $$('.egroup').map(function (g) {
+          return { el: g, cards: $$('.ext', g) };
+        });
+      }
+      return extGroups;
+    }
+    function extCardText(card) {
+      var text = extText.get(card);
+      if (text === undefined) {
+        text = card.textContent.toLowerCase();
+        extText.set(card, text);
+      }
+      return text;
+    }
+    var activeTag = 'all';
+    flts.forEach(function (b) { if (b.classList.contains('on')) activeTag = b.getAttribute('data-tag'); });
     if (extAll) {
       extAll.addEventListener('click', function () {
-        var anyClosed = $$('.ext-d').some(function (d) { return !d.open; });
-        $$('.ext-d').forEach(function (d) { d.open = anyClosed; });
+        var details = allExtDetails();
+        var anyClosed = details.some(function (d) { return !d.open; });
+        details.forEach(function (d) { d.open = anyClosed; });
         extAll.textContent = anyClosed ? '全部收起' : '全部展开';
       });
     }
-    var es = $('#eSearch');
-    var flts = $$('.filter-flt');
     function applyExtFilter() {
-      var active = 'all';
-      flts.forEach(function (b) { if (b.classList.contains('on')) active = b.getAttribute('data-tag'); });
       var q = es ? es.value.trim().toLowerCase() : '';
-      $$('.egroup').forEach(function (g) {
+      allExtGroups().forEach(function (g) {
         var shown = 0;
-        $$('.ext', g).forEach(function (card) {
-          var tagOk = active === 'all' || card.getAttribute('data-tag') === active;
-          var txtOk = !q || card.textContent.toLowerCase().indexOf(q) >= 0;
+        g.cards.forEach(function (card) {
+          var tagOk = activeTag === 'all' || card.getAttribute('data-tag') === activeTag;
+          var txtOk = !q || extCardText(card).indexOf(q) >= 0;
           var ok = tagOk && txtOk;
           card.style.display = ok ? '' : 'none';
           if (ok) shown++;
         });
-        g.style.display = shown ? '' : 'none';
+        g.el.style.display = shown ? '' : 'none';
       });
     }
     flts.forEach(function (b) {
       b.addEventListener('click', function () {
         flts.forEach(function (x) { x.classList.remove('on'); });
         b.classList.add('on');
+        activeTag = b.getAttribute('data-tag');
         applyExtFilter();
       });
     });
@@ -934,10 +1036,24 @@
 
     var gs = $('#gSearch');
     if (gs) {
+      var gRows = null;
+      var gText = new WeakMap();
+      function glossaryRows() {
+        if (!gRows) gRows = $$('table.gloss tbody tr');
+        return gRows;
+      }
+      function glossaryText(tr) {
+        var text = gText.get(tr);
+        if (text === undefined) {
+          text = (tr.getAttribute('data-text') || '').toLowerCase();
+          gText.set(tr, text);
+        }
+        return text;
+      }
       gs.addEventListener('input', function () {
         var q = gs.value.trim().toLowerCase();
-        $$('table.gloss tbody tr').forEach(function (tr) {
-          var hit = !q || (tr.getAttribute('data-text') || '').toLowerCase().indexOf(q) >= 0;
+        glossaryRows().forEach(function (tr) {
+          var hit = !q || glossaryText(tr).indexOf(q) >= 0;
           tr.style.display = hit ? '' : 'none';
         });
       });

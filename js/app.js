@@ -103,6 +103,20 @@
   function chapterById(id) {
     return CHAPTER_BY_ID[id] || null;
   }
+  // Concise editorial guide to each chapter; the supplied chapter text is unchanged.
+  function chapterSummary(c) {
+    var summaries = {
+      ch1: '工作原理、热力学与极化损失',
+      ch2: '水热来源、流场与膜电极传输',
+      ch3: '极化曲线、阻抗谱与可视化表征',
+      ch4: '分子动力学、格子玻尔兹曼及连续介质模型',
+      ch5: '流道、膜内及多孔电极的耦合仿真',
+      ch6: '电堆结构、冷却及工作一致性',
+      ch7: '供气、加湿、热管理与系统建模',
+      ch8: '研究瓶颈与未来方向'
+    };
+    return summaries[c.id] || c.subtitle || '';
+  }
   function demoNames() {
     var o = window.DEMOS || {}, n = 0;
     for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) n++;
@@ -123,13 +137,13 @@
   function buildSidebar(activeId, activeSec) {
     var sb = $('#sidebar');
     var h = [];
-    h.push('<div class="nav-intro"><span>学习目录</span><small>PEMFC · 八章伴读</small></div>');
+    h.push('<div class="nav-intro"><span>目录</span><small>质子交换膜燃料电池</small></div>');
     h.push('<div class="nav-group"><p class="nav-label">开始</p>');
-    h.push(navItem('#/home', '总览', '◈', activeId === 'home', '', ''));
-    h.push(navItem('#/prep', '开读准备', '✦', activeId === 'prep', '', ''));
+    h.push(navItem('#/home', '阅读首页', '⌂', activeId === 'home', '', ''));
+    h.push(navItem('#/prep', '阅读准备', '·', activeId === 'prep', '', ''));
     h.push('</div>');
 
-    h.push('<div class="nav-group"><p class="nav-label">八章精读</p>');
+    h.push('<div class="nav-group"><p class="nav-label">章节</p>');
     CHAPTERS.forEach(function (c, idx) {
       var n = c.sections.length;
       var done = readCount(c) >= n && n > 0;
@@ -148,7 +162,7 @@
     });
     h.push('</div>');
 
-    h.push('<div class="nav-group"><p class="nav-label">学习工具</p>');
+    h.push('<div class="nav-group"><p class="nav-label">查阅与练习</p>');
     h.push(navItem('#/extend', '延伸思考', '?', activeId === 'extend', '', ''));
     h.push(navItem('#/formulas', '公式速查', '∑', activeId === 'formulas', '', ''));
     h.push(navItem('#/glossary', '术语表', 'A', activeId === 'glossary', '', ''));
@@ -260,7 +274,7 @@
     h.push('<div class="eyebrow"><span>第 ' + c.num + ' 章</span><span>·</span><span title="页码为此 PDF 文件的页序号">PDF p.' + (c.pages || '') + '</span>' +
       (c.hours ? '<span>·</span><span>约 ' + c.hours + ' 小时</span>' : '') + '</div>');
     h.push('<h1>' + inline(c.title) + '</h1>');
-    if (c.subtitle) h.push('<p class="lede-sub">' + inline(c.subtitle) + '</p>');
+    if (chapterSummary(c)) h.push('<p class="lede-sub">' + inline(chapterSummary(c)) + '</p>');
     if (c.intro) h.push('<p class="lede">' + inline(c.intro) + '</p>');
     h.push('<div class="chips">');
     h.push('<span class="chip a">' + nSec + ' 节</span>');
@@ -307,7 +321,7 @@
     if (!c.quiz || !c.quiz.length) return '';
     var h = ['<div class="quiz" data-quiz-ch="' + c.id + '">'];
     h.push('<h3>本章自测 · ' + c.quiz.length + ' 题</h3>');
-    h.push('<p class="qdesc">点选项立刻判分并给解释。答错不扣分，记录最高分。</p>');
+    h.push('<p class="qdesc">选择答案后显示解析；答错不扣分，本机保留最高分。</p>');
     c.quiz.forEach(function (q, qi) {
       // 正确答案位置做一个确定性的换位，避免全卷答案都落在同一个选项上
       var opts = (q.options || []).slice();
@@ -356,62 +370,64 @@
     h.push('<div class="wrap home-wrap">');
     h.push('<section class="hero home-hero">');
     h.push('<div class="hero-copy">');
-    h.push('<p class="eyebrow">精读工作台 · 8 章 · ' + t + ' 节</p>');
+    h.push('<p class="eyebrow">参考书伴读 · 8 章 · ' + t + ' 节</p>');
     h.push('<h1>PEMFC 水热管理</h1>');
-    h.push('<p class="hero-thesis">水多了“淹”，水少了“干”——<br>PEMFC 的一切都卡在这<em>一线之间</em>。</p>');
-    h.push('<p class="sub">这是《质子交换膜燃料电池水热管理》（焦魁 等）的伴读网页：把八章拆成 ' + t +
-      ' 个能一口气读完的小节。每节先把机制讲清楚，相关处补公式；章末配自测与延伸题，部分小节附可拖动演示。按左侧目录走一遍，你会从“背公式”变成“能解释现象”。</p>');
-    h.push('<div class="hero-actions"><a class="primary-link" href="' + resume + '">' + (last ? '继续上次学习' : '开始阅读') + ' →</a>' +
-      '<a class="secondary-link" href="#/prep">开读准备</a></div>');
+    h.push('<p class="hero-thesis">《质子交换膜燃料电池水热管理》</p>');
+    h.push('<p class="sub">依照焦魁等著作的八章顺序整理，共 ' + t +
+      ' 节。围绕单电池、电堆和系统中的水热传输，配有公式讲解、可调参数演示、章末自测和开放题。正文保留原 PDF 页码，便于回查。</p>');
+    h.push('<div class="hero-actions"><a class="primary-link" href="' + resume + '">' + (last ? '继续阅读' : '阅读第 1 章') + ' →</a>' +
+      '<a class="secondary-link" href="#/prep">阅读准备</a></div>');
     if (last) h.push('<p class="resume-note">第 ' + last.num + ' 章 · ' + inline(last.title) + ' · ' + (P.last.sec ? '上次读到 §' + P.last.sec : '上次停在章首') + '</p>');
     h.push('</div><div class="hero-summary">');
-    h.push('<p class="summary-label">学习进度</p><div class="summary-number"><b>' + progress + '%</b><span>已读 ' + pc.read + ' / ' + t + ' 节</span></div>');
+    h.push('<p class="summary-label">阅读记录</p><div class="summary-number"><b>' + progress + '%</b><span>已读 ' + pc.read + ' / ' + t + ' 节</span></div>');
     h.push('<div class="summary-bar" role="progressbar" aria-label="全书阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progress + '"><i style="width:' + progress + '%"></i></div>');
     h.push('<dl class="resource-counts"><div><dt>公式讲解</dt><dd>' + nf + '</dd></div><div><dt>交互演示</dt><dd>' + CONTENT_STATS.demos + '</dd></div><div><dt>延伸思考</dt><dd>' + ne + '</dd></div></dl>');
     h.push('</div></section>');
 
-    h.push('<h2 class="section-title">八章 · 一条主线<small>从单电池的一片膜电极，一路推到整车系统</small></h2>');
+    h.push('<h2 class="section-title">章节<small>从单电池机理到电堆与系统</small></h2>');
     h.push('<div class="ch-grid course-grid">');
     CHAPTERS.forEach(function (c) {
       var pct = Math.round(readCount(c) / (c.sections.length || 1) * 100);
       h.push('<a class="ch-card course-card" href="#/' + c.id + '">');
-      h.push('<div class="course-head"><span class="course-num">' + ('0' + c.num).slice(-2) + '</span><span class="cnum">第 ' + c.num + ' 章 · PDF p.' + (c.pages || '') + '</span><span class="course-arrow" aria-hidden="true">↗</span></div>');
-      h.push('<h3>' + inline(c.title) + '</h3>');
-      h.push('<p>' + inline(c.subtitle || '') + '</p>');
+      h.push('<span class="course-num" aria-label="第 ' + c.num + ' 章">' + ('0' + c.num).slice(-2) + '</span>');
+      h.push('<div class="course-text"><h3>' + inline(c.title) + '</h3>');
+      h.push('<p>' + inline(chapterSummary(c)) + '</p></div>');
+      h.push('<div class="course-detail"><span class="cnum">PDF p.' + (c.pages || '') + '</span>');
       h.push('<div class="meta"><span>' + c.sections.length + ' 节</span><span>' + (c.hours || 1) + ' 小时</span>' +
         (pct ? '<span>' + pct + '% 已读</span>' : '') + '</div>');
-      h.push('<div class="bar"><i style="width:' + pct + '%"></i></div>');
+      h.push('<div class="bar" aria-label="本章已读 ' + pct + '%"><i style="width:' + pct + '%"></i></div></div>');
+      h.push('<span class="course-arrow" aria-hidden="true">→</span>');
       h.push('</a>');
     });
     h.push('</div>');
 
-    h.push('<h2 class="section-title">电池结构与传输<small>建立水、热、气体的物理图像</small></h2>');
+    h.push('<h2 class="section-title">电池结构与传输</h2>');
     h.push(cellMapSVG());
-    h.push('<h2 class="section-title">怎么用<small>三步，别贪多</small></h2>');
-    h.push('<div class="ch-grid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">');
-    h.push(tipCard('① 先看机制，别看公式', '每节开头都在讲“为什么这件事难”。读完能用自己的话复述一遍，再回去看公式——公式只是把这句话写成符号。'));
-    h.push(tipCard('② 拖一下演示', '标着「交互演示」的地方一定要动。水热管理是典型的“感觉型”知识：把膜厚、电流、温度拖到极端，你会立刻记住趋势。'));
-    h.push(tipCard('③ 章末：先自测，再延伸', '选择题查漏，标「延伸思考」的开放题查你**能不能迁移**——答案默认折叠，先写三行再点开。答错的回读对应小节。'));
+    h.push('<h2 class="section-title">阅读建议</h2>');
+    h.push('<div class="study-notes">');
+    h.push(tipCard('先理解机理', '读完一节，试着用自己的话解释物理过程，再核对公式中的量和假设。'));
+    h.push(tipCard('观察参数变化', '在演示中改变膜厚、电流、温度等参数，观察水和热传输的变化趋势。'));
+    h.push(tipCard('自测与延伸题', '先独立作答，再展开提示和参考要点；发现错误后回读相应小节。'));
     h.push('</div>');
 
     h.push('<a class="ch-card home-link-card extend-card" href="#/extend">' +
       '<span class="home-link-icon">?</span>' +
-      '<span class="home-link-copy"><b>延伸思考：' + ne + ' 道超出书本的开放题</b>' +
-      '<p>分四类——概念深挖 / 定量计算 / 工程设计 / 科研前沿。每题带提示链与参考要点，答案折叠，先写再看。</p></span>' +
-      '<span class="home-link-action">去刷题 →</span></a>');
+      '<span class="home-link-copy"><b>延伸思考：' + ne + ' 道开放题</b>' +
+      '<p>按概念、计算、工程设计与科研前沿分类。每题附提示与参考要点。</p></span>' +
+      '<span class="home-link-action">进入题目 →</span></a>');
 
     h.push('<a class="ch-card home-link-card prep-card" href="#/prep">' +
       '<span class="home-link-icon">✦</span>' +
-      '<span class="home-link-copy"><b>开读准备：要补哪些课、要装哪些软件</b>' +
-      '<p>热力学/电化学/传质的最低门槛自查表 + 10 款软件的用途与学到什么程度 + 四周路线。</p></span>' +
-      '<span class="home-link-action">去看看 →</span></a>');
+      '<span class="home-link-copy"><b>阅读准备：基础知识与软件</b>' +
+      '<p>热力学、电化学、传热传质基础；10 款软件的用途和练习目标；四周学习安排。</p></span>' +
+      '<span class="home-link-action">查看准备 →</span></a>');
 
     h.push('<div class="keypoints" style="margin-top:34px">');
-    h.push('<h4>读之前，先记住这三个数</h4>');
+    h.push('<h4>阅读中的三个参照量</h4>');
     h.push('<ol>');
-    h.push('<li>理论电压 <b>1.229 V</b>（25 ℃，生成液态水），实际单电池工作点通常只有 <b>0.6–0.7 V</b>——差的那一半，就是你要学的全部内容。</li>');
+    h.push('<li>理论电压 <b>1.229 V</b>（25 ℃，生成液态水），实际单电池工作点通常只有 <b>0.6–0.7 V</b>。两者的差值包含活化、欧姆和传质等损失。</li>');
     h.push('<li>Nafion 膜的质子传导必须有水，含水量 λ 从 0（干）到 22（全湿），电导率相差几个数量级。</li>');
-    h.push('<li>一片 50 μm 的膜，就是“既要把水留住、又要把水排掉”这条矛盾的主战场。</li>');
+    h.push('<li>以 50 μm 厚的膜为例，既需要维持膜水合，又需防止液态水在电极和流道中积聚。</li>');
     h.push('</ol>');
     h.push('</div>');
     h.push('</div>');
@@ -419,8 +435,7 @@
   }
 
   function tipCard(t, d) {
-    return '<div class="ch-card" style="cursor:default"><h3 style="font-size:15px">' + inline(t) + '</h3>' +
-      '<p style="font-size:13px">' + inline(d) + '</p></div>';
+    return '<div class="study-note"><h3>' + inline(t) + '</h3><p>' + inline(d) + '</p></div>';
   }
 
   function cellMapSVG() {
@@ -514,8 +529,8 @@
   function renderFormulas() {
     var h = ['<div class="wrap">'];
     h.push('<div class="chapter-head"><div class="eyebrow"><span>学习工具</span></div>');
-    h.push('<h1>公式速查</h1><p class="lede">全书出现过的公式按章节集中在这里。复习时先看“物理含义”，再回忆符号——考试和答辩都这么用。</p></div>');
-    h.push('<div class="toolbar"><input class="search" id="fSearch" type="search" aria-label="搜索公式" placeholder="输入关键词过滤，例如：能斯特、过电势、渗透率…"></div>');
+    h.push('<h1>公式速查</h1><p class="lede">按章节收录公式及说明。点击公式出处可回到对应小节，查看原理和使用条件。</p></div>');
+    h.push('<div class="toolbar"><input class="search" id="fSearch" type="search" aria-label="搜索公式" placeholder="搜索公式或物理量，例如能斯特、过电势、渗透率"></div>');
     h.push('<div id="fList">');
     var any = false;
     CHAPTERS.forEach(function (c) {
@@ -568,7 +583,7 @@
     var rows = order.map(function (k) { return map[k]; });
     var h = ['<div class="wrap">'];
     h.push('<div class="chapter-head"><div class="eyebrow"><span>学习工具</span></div>');
-    h.push('<h1>术语表</h1><p class="lede">全书 ' + rows.length + ' 条核心术语（同一条在多章出现时已合并），中英对照。写论文、看文献、答辩时都用得上。</p></div>');
+    h.push('<h1>术语表</h1><p class="lede">全书 ' + rows.length + ' 条术语，中英对照。重复术语已合并，保留涉及的章节出处。</p></div>');
     h.push('<div class="toolbar"><input class="search" id="gSearch" type="search" aria-label="搜索术语" placeholder="搜索中英文术语，例如：Nafion、渗透率、水淹…"></div>');
     h.push('<table class="gloss"><thead><tr><th style="width:148px">术语</th><th style="width:200px">英文</th><th>解释</th><th style="width:112px">出处</th></tr></thead><tbody>');
     rows.forEach(function (r) {
@@ -639,8 +654,8 @@
     });
     h.push('<div class="chapter-head"><div class="eyebrow"><span>学习工具</span><span>·</span><span>' + total + ' 道开放题</span></div>');
     h.push('<h1>延伸思考</h1>');
-    h.push('<p class="lede">每题都超出书本：要你迁移、要你算、要你做取舍。答案默认折叠——先写三行，再点开。' +
-      '这些题没有标准答案，只有"判断链对不对"。</p></div>');
+    h.push('<p class="lede">先独立作答，再展开提示与参考要点。' +
+      '开放题重在推理、适用条件和工程取舍。</p></div>');
     h.push('<div class="toolbar">');
     h.push('<button class="flt filter-flt on" aria-pressed="true" data-tag="all">全部 ' + total + '</button>');
     Object.keys(TAG_CLASS).forEach(function (t) {
@@ -667,15 +682,15 @@
   function renderPrep() {
     var h = ['<div class="wrap">'];
     h.push('<div class="chapter-head"><div class="eyebrow"><span>开读之前</span><span>·</span><span>10 分钟读完</span></div>');
-    h.push('<h1>要准备什么，要同步学什么软件</h1>');
-    h.push('<p class="lede">这本书介于「教材」和「专著」之间：前半本是传输现象，后半本是建模与仿真。' +
-      '所以准备分两块——脑子里的知识，和会用的工具。下面按「缺了会卡住」的优先级排。</p></div>');
+    h.push('<h1>阅读准备</h1>');
+    h.push('<p class="lede">前半部分侧重电化学与传输现象，后半部分进入建模和仿真。' +
+      '以下按章节需要整理基础知识、软件练习和阅读计划。</p></div>');
 
-    h.push('<h2 class="section-title">一、知识准备<small>按「不学就卡在哪一章」排序</small></h2>');
+    h.push('<h2 class="section-title">一、知识准备<small>按章节需要排序</small></h2>');
     h.push('<div class="ch-grid">');
-    h.push(prepCard('① 工程热力学 + 电化学', '最硬的门槛，第 1 章就要用',
+    h.push(prepCard('① 工程热力学 + 电化学', '第 1 章',
       '焓/熵/吉布斯自由能、可逆电压、能斯特方程、Butler-Volmer、Tafel、交换电流密度、三类过电势。' +
-      '如果只能补一块，就补这块：极化曲线看不懂，后面全是死记。'));
+      '这些概念用于理解第 1 章的极化曲线。'));
     h.push(prepCard('② 传热学 + 传质学', '第 2、5 章的主线',
       'Fick 定律、对流传质、能量方程、热阻网络、相变换热。再补一点多孔介质：Darcy 定律、渗透率、' +
       '毛细压力与 Leverett 函数——液态水在 GDL 里怎么走全靠它。'));

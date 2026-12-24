@@ -123,6 +123,7 @@
   function buildSidebar(activeId, activeSec) {
     var sb = $('#sidebar');
     var h = [];
+    h.push('<div class="nav-intro"><span>学习目录</span><small>PEMFC · 八章伴读</small></div>');
     h.push('<div class="nav-group"><p class="nav-label">开始</p>');
     h.push(navItem('#/home', '总览', '◈', activeId === 'home', '', ''));
     h.push(navItem('#/prep', '开读准备', '✦', activeId === 'prep', '', ''));
@@ -138,7 +139,8 @@
         h.push('<div class="nav-sub">');
         c.sections.forEach(function (s) {
           var isRead = read[s.id];
-          h.push('<a href="#/' + c.id + '/' + s.id + '" class="' + (s.id === activeSec ? 'read-color' : '') + '">' +
+          h.push('<a href="#/' + c.id + '/' + s.id + '" class="' + (s.id === activeSec ? 'read-color' : '') + '"' +
+            (s.id === activeSec ? ' aria-current="location"' : '') + '>' +
             (isRead ? '✓ ' : '') + inline(s.title) + '</a>');
         });
         h.push('</div>');
@@ -152,8 +154,7 @@
     h.push(navItem('#/glossary', '术语表', 'A', activeId === 'glossary', '', ''));
     h.push('</div>');
 
-    h.push('<div class="nav-group" style="margin-top:6px"><a class="nav-item" href="javascript:void(0)" id="resetBtn" ' +
-      'style="color:var(--ink-3);font-size:12.5px">↺ 重置学习进度</a></div>');
+    h.push('<div class="nav-group nav-bottom"><button class="nav-item reset-btn" type="button" id="resetBtn">↺ 重置学习进度</button></div>');
     sb.innerHTML = h.join('');
   }
 
@@ -161,7 +162,7 @@
     return '<a class="nav-item ' + (active ? 'active' : '') + '" href="' + href + '"' +
       (active ? ' aria-current="page"' : '') +
       (id ? ' data-ch="' + id + '"' : '') + '>' +
-      '<span class="nav-num">' + num + '</span><span>' + inline(label) + '</span>' +
+      '<span class="nav-num" aria-hidden="true">' + num + '</span><span class="nav-text">' + inline(label) + '</span>' +
       (tick ? '<span class="tick">' + tick + '</span>' : '') + '</a>';
   }
 
@@ -263,7 +264,7 @@
     if (c.intro) h.push('<p class="lede">' + inline(c.intro) + '</p>');
     h.push('<div class="chips">');
     h.push('<span class="chip a">' + nSec + ' 节</span>');
-    h.push('<span class="chip">已读 ' + readN + ' / ' + nSec + '</span>');
+    h.push('<span class="chip chapter-read-chip" role="status">已读 ' + readN + ' / ' + nSec + '</span>');
     if (c.terms && c.terms.length) h.push('<span class="chip">' + c.terms.length + ' 个术语</span>');
     if (c.quiz && c.quiz.length) h.push('<span class="chip">' + c.quiz.length + ' 题自测</span>');
     h.push('</div>');
@@ -274,15 +275,15 @@
     });
     h.push('</div>');
     if (longToc) {
-      h.push('<button class="toc-more" id="tocMore">展开全部 ' + nSec + ' 节 ▾</button>');
+      h.push('<button type="button" class="toc-more" id="tocMore" aria-controls="tocInline" aria-expanded="false">展开全部 ' + nSec + ' 节 ▾</button>');
     }
     h.push('</div>');
 
     c.sections.forEach(function (s, si) {
       var isRead = read[s.id];
       h.push('<section class="sec" id="sec-' + s.id + '">');
-      h.push('<h2><span class="sec-tag">' + (s.id || ('§' + (si + 1))) + '</span>' + inline(stripNum(s.title, s.id)) +
-        '<button class="mark-btn ' + (isRead ? 'on' : '') + '" data-read-ch="' + c.id + '" data-read-sec="' + s.id + '">' +
+      h.push('<h2><span class="sec-tag">' + (s.id || ('§' + (si + 1))) + '</span><span class="sec-title-text">' + inline(stripNum(s.title, s.id)) + '</span>' +
+        '<button type="button" aria-pressed="' + Boolean(isRead) + '" class="mark-btn ' + (isRead ? 'on' : '') + '" data-read-ch="' + c.id + '" data-read-sec="' + s.id + '">' +
         (isRead ? '已读' : '标记已读') + '</button></h2>');
       h.push(renderBlocks(s.blocks));
       h.push('</section>');
@@ -317,13 +318,13 @@
       h.push('<div class="q" data-ans="' + target + '" data-qi="' + qi + '">');
       h.push('<p class="qt"><i>' + (qi + 1 < 10 ? '0' : '') + (qi + 1) + '</i>' + inline(q.q) + '</p>');
       opts.forEach(function (o, oi) {
-        h.push('<div class="opt" data-i="' + oi + '"><span class="k">' + 'ABCD'.charAt(oi) + '</span><span>' + inline(o) + '</span></div>');
+        h.push('<button type="button" class="opt" data-i="' + oi + '"><span class="k">' + 'ABCD'.charAt(oi) + '</span><span>' + inline(o) + '</span></button>');
       });
       h.push('<p class="qexp">' + inline(q.explain || '') + '</p>');
       h.push('</div>');
     });
     var best = P.quiz[c.id];
-    h.push('<div class="quiz-score">' + (best ? '上次得分：' + best.best + ' / ' + c.quiz.length : '') + '</div>');
+    h.push('<div class="quiz-score" role="status">' + (best ? '上次得分：' + best.best + ' / ' + c.quiz.length : '') + '</div>');
     h.push('</div>');
     return h.join('');
   }
@@ -349,37 +350,32 @@
     var nf = CONTENT_STATS.formulas;
     var ne = CONTENT_STATS.extensions;
     var h = [];
-    h.push('<div class="wrap">');
-    h.push('<section class="hero">');
+    var last = P.last && chapterById(P.last.ch);
+    var resume = last ? '#/' + last.id + (P.last.sec ? '/' + P.last.sec : '') : '#/' + CHAPTERS[0].id;
+    var progress = Math.round(pc.read / (t || 1) * 100);
+    h.push('<div class="wrap home-wrap">');
+    h.push('<section class="hero home-hero">');
+    h.push('<div class="hero-copy">');
     h.push('<p class="eyebrow">精读工作台 · 8 章 · ' + t + ' 节</p>');
-    h.push('<h1>水多了“淹”，水少了“干”——<br>PEMFC 的一切都卡在这<em>一线之间</em>。</h1>');
+    h.push('<h1>PEMFC 水热管理</h1>');
+    h.push('<p class="hero-thesis">水多了“淹”，水少了“干”——<br>PEMFC 的一切都卡在这<em>一线之间</em>。</p>');
     h.push('<p class="sub">这是《质子交换膜燃料电池水热管理》（焦魁 等）的伴读网页：把八章拆成 ' + t +
       ' 个能一口气读完的小节。每节先把机制讲清楚，相关处补公式；章末配自测与延伸题，部分小节附可拖动演示。按左侧目录走一遍，你会从“背公式”变成“能解释现象”。</p>');
-    h.push('<div class="hero-stats">');
-    h.push('<div class="stat"><b>' + t + '</b><span>可读小节</span></div>');
-    h.push('<div class="stat"><b>' + nf + '</b><span>个公式讲解</span></div>');
-    h.push('<div class="stat"><b>' + CONTENT_STATS.demos + '</b><span>个交互演示</span></div>');
-    h.push('<div class="stat"><b>' + ne + '</b><span>道延伸思考</span></div>');
-    h.push('<div class="stat"><b>' + Math.round(pc.read / (t || 1) * 100) + '%</b><span>你的进度</span></div>');
-    h.push('</div>');
-    h.push(cellMapSVG());
-    h.push('</section>');
-
-    var last = P.last && chapterById(P.last.ch);
-    if (last) {
-      h.push('<a class="ch-card home-link-card continue-card" href="#/' + last.id + (P.last.sec ? '/' + P.last.sec : '') + '">' +
-        '<span class="home-link-icon">▸</span>' +
-        '<span class="home-link-copy"><b>继续上次：第 ' + last.num + ' 章 · ' + inline(last.title) + '</b>' +
-        '<p>' + (P.last.sec ? '上次读到 §' + P.last.sec : '上次停在章首') + '</p></span>' +
-        '<span class="home-link-action">接着读 →</span></a>');
-    }
+    h.push('<div class="hero-actions"><a class="primary-link" href="' + resume + '">' + (last ? '继续上次学习' : '开始阅读') + ' →</a>' +
+      '<a class="secondary-link" href="#/prep">开读准备</a></div>');
+    if (last) h.push('<p class="resume-note">第 ' + last.num + ' 章 · ' + inline(last.title) + ' · ' + (P.last.sec ? '上次读到 §' + P.last.sec : '上次停在章首') + '</p>');
+    h.push('</div><div class="hero-summary">');
+    h.push('<p class="summary-label">学习进度</p><div class="summary-number"><b>' + progress + '%</b><span>已读 ' + pc.read + ' / ' + t + ' 节</span></div>');
+    h.push('<div class="summary-bar" role="progressbar" aria-label="全书阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progress + '"><i style="width:' + progress + '%"></i></div>');
+    h.push('<dl class="resource-counts"><div><dt>公式讲解</dt><dd>' + nf + '</dd></div><div><dt>交互演示</dt><dd>' + CONTENT_STATS.demos + '</dd></div><div><dt>延伸思考</dt><dd>' + ne + '</dd></div></dl>');
+    h.push('</div></section>');
 
     h.push('<h2 class="section-title">八章 · 一条主线<small>从单电池的一片膜电极，一路推到整车系统</small></h2>');
-    h.push('<div class="ch-grid">');
+    h.push('<div class="ch-grid course-grid">');
     CHAPTERS.forEach(function (c) {
       var pct = Math.round(readCount(c) / (c.sections.length || 1) * 100);
-      h.push('<a class="ch-card" href="#/' + c.id + '">');
-      h.push('<span class="cnum">第 ' + c.num + ' 章 · PDF p.' + (c.pages || '') + '</span>');
+      h.push('<a class="ch-card course-card" href="#/' + c.id + '">');
+      h.push('<div class="course-head"><span class="course-num">' + ('0' + c.num).slice(-2) + '</span><span class="cnum">第 ' + c.num + ' 章 · PDF p.' + (c.pages || '') + '</span><span class="course-arrow" aria-hidden="true">↗</span></div>');
       h.push('<h3>' + inline(c.title) + '</h3>');
       h.push('<p>' + inline(c.subtitle || '') + '</p>');
       h.push('<div class="meta"><span>' + c.sections.length + ' 节</span><span>' + (c.hours || 1) + ' 小时</span>' +
@@ -389,6 +385,8 @@
     });
     h.push('</div>');
 
+    h.push('<h2 class="section-title">电池结构与传输<small>建立水、热、气体的物理图像</small></h2>');
+    h.push(cellMapSVG());
     h.push('<h2 class="section-title">怎么用<small>三步，别贪多</small></h2>');
     h.push('<div class="ch-grid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">');
     h.push(tipCard('① 先看机制，别看公式', '每节开头都在讲“为什么这件事难”。读完能用自己的话复述一遍，再回去看公式——公式只是把这句话写成符号。'));
@@ -517,7 +515,7 @@
     var h = ['<div class="wrap">'];
     h.push('<div class="chapter-head"><div class="eyebrow"><span>学习工具</span></div>');
     h.push('<h1>公式速查</h1><p class="lede">全书出现过的公式按章节集中在这里。复习时先看“物理含义”，再回忆符号——考试和答辩都这么用。</p></div>');
-    h.push('<div class="toolbar"><input class="search" id="fSearch" placeholder="输入关键词过滤，例如：能斯特、过电势、渗透率…"></div>');
+    h.push('<div class="toolbar"><input class="search" id="fSearch" type="search" aria-label="搜索公式" placeholder="输入关键词过滤，例如：能斯特、过电势、渗透率…"></div>');
     h.push('<div id="fList">');
     var any = false;
     CHAPTERS.forEach(function (c) {
@@ -571,7 +569,7 @@
     var h = ['<div class="wrap">'];
     h.push('<div class="chapter-head"><div class="eyebrow"><span>学习工具</span></div>');
     h.push('<h1>术语表</h1><p class="lede">全书 ' + rows.length + ' 条核心术语（同一条在多章出现时已合并），中英对照。写论文、看文献、答辩时都用得上。</p></div>');
-    h.push('<div class="toolbar"><input class="search" id="gSearch" placeholder="搜索中英文术语，例如：Nafion、渗透率、水淹…"></div>');
+    h.push('<div class="toolbar"><input class="search" id="gSearch" type="search" aria-label="搜索术语" placeholder="搜索中英文术语，例如：Nafion、渗透率、水淹…"></div>');
     h.push('<table class="gloss"><thead><tr><th style="width:148px">术语</th><th style="width:200px">英文</th><th>解释</th><th style="width:112px">出处</th></tr></thead><tbody>');
     rows.forEach(function (r) {
       var srcs = r.chs.map(function (c) {
@@ -644,11 +642,11 @@
     h.push('<p class="lede">每题都超出书本：要你迁移、要你算、要你做取舍。答案默认折叠——先写三行，再点开。' +
       '这些题没有标准答案，只有"判断链对不对"。</p></div>');
     h.push('<div class="toolbar">');
-    h.push('<button class="flt filter-flt on" data-tag="all">全部 ' + total + '</button>');
+    h.push('<button class="flt filter-flt on" aria-pressed="true" data-tag="all">全部 ' + total + '</button>');
     Object.keys(TAG_CLASS).forEach(function (t) {
-      h.push('<button class="flt filter-flt" data-tag="' + t + '">' + t + ' ' + (tags[t] || 0) + '</button>');
+      h.push('<button class="flt filter-flt" aria-pressed="false" data-tag="' + t + '">' + t + ' ' + (tags[t] || 0) + '</button>');
     });
-    h.push('<input class="search" id="eSearch" placeholder="搜索关键词…">');
+    h.push('<input class="search" id="eSearch" type="search" aria-label="搜索延伸思考" placeholder="搜索关键词…">');
     h.push('<button class="flt" id="extAll">全部展开</button>');
     h.push('</div>');
     CHAPTERS.forEach(function (c) {
@@ -875,6 +873,7 @@
       if (box) {
         var collapsed = box.classList.toggle('collapsed');
         action.textContent = collapsed ? '展开全部目录 ▾' : '收起目录 ▴';
+        action.setAttribute('aria-expanded', String(!collapsed));
       }
       return;
     }
@@ -890,6 +889,7 @@
       quizOptions(q).forEach(function (o) {
         var i = parseInt(o.getAttribute('data-i'), 10);
         o.classList.add('locked');
+        o.setAttribute('aria-disabled', 'true');
         if (i === ans) o.classList.add('ok');
         else if (i === picked) o.classList.add('no');
       });
@@ -934,6 +934,9 @@
     P.read[ch] = P.read[ch] || {};
     if (P.read[ch][sec]) { delete P.read[ch][sec]; btn.classList.remove('on'); btn.textContent = '标记已读'; }
     else { P.read[ch][sec] = 1; btn.classList.add('on'); btn.textContent = '已读'; }
+    btn.setAttribute('aria-pressed', String(Boolean(P.read[ch][sec])));
+    var current = chapterById(ch), count = $('.chapter-read-chip');
+    if (current && count) count.textContent = '已读 ' + readCount(current) + ' / ' + current.sections.length;
     saveProgress();
     updateRing();
     var r = currentRoute();
@@ -1026,8 +1029,9 @@
     }
     flts.forEach(function (b) {
       b.addEventListener('click', function () {
-        flts.forEach(function (x) { x.classList.remove('on'); });
+        flts.forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
         b.classList.add('on');
+        b.setAttribute('aria-pressed', 'true');
         activeTag = b.getAttribute('data-tag');
         applyExtFilter();
       });
@@ -1095,6 +1099,21 @@
     }
 
     view.innerHTML = html;
+    view.setAttribute('data-page', r.view);
+    // Keep wide data tables readable without pushing the entire page offscreen.
+    $$('table', view).forEach(function (table) {
+      var box = table.parentNode;
+      if (!box.classList.contains('tablewrap')) {
+        var wrapper = document.createElement('div');
+        wrapper.className = 'tablewrap';
+        box.insertBefore(wrapper, table);
+        wrapper.appendChild(table);
+        box = wrapper;
+      }
+      box.setAttribute('tabindex', '0');
+      box.setAttribute('role', 'region');
+      box.setAttribute('aria-label', '数据表格，可横向滚动');
+    });
     if (r.view === 'chapter' && !r.sec) window.scrollTo(0, 0);
     else if (r.view !== 'chapter') window.scrollTo(0, 0);
 
@@ -1102,6 +1121,11 @@
     updateRing();
     bindSearch();
     mountDemos(view);
+    // Existing demo markup uses adjacent labels; connect them for keyboard and screen readers.
+    $$('.ctl label', view).forEach(function (label) {
+      var input = $('input,select', label.parentNode);
+      if (input && input.id && !label.htmlFor) label.htmlFor = input.id;
+    });
     onScroll();
 
     if (r.view === 'chapter') {
@@ -1117,15 +1141,20 @@
       }
       if (c2 && r.sec) {
         var target = document.getElementById('sec-' + r.sec);
-        if (target) setTimeout(function () { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30);
+        if (target) setTimeout(function () {
+          var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+        }, 30);
       }
     }
-    if (window.innerWidth <= 860) $('#sidebar').classList.remove('open');
+    setMenu(false, false);
   }
 
   /* ---------- 主题 / 滚动 ---------- */
   function applyTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
+    var button = $('#themeBtn');
+    if (button) button.setAttribute('aria-pressed', String(t === 'dark'));
     try { localStorage.setItem(TKEY, t); } catch (e) { /* 忽略 */ }
   }
   function initTheme() {
@@ -1144,6 +1173,19 @@
     var p = max > 0 ? (h.scrollTop || document.body.scrollTop) / max : 0;
     if (!scrollLineEl) scrollLineEl = document.getElementById('scrollLine');
     scrollLineEl.style.width = Math.min(100, p * 100) + '%';
+  }
+
+  function setMenu(open, restoreFocus) {
+    var sidebar = $('#sidebar'), button = $('#menuBtn'), backdrop = $('#menuBackdrop');
+    open = Boolean(open && window.innerWidth <= 860);
+    sidebar.classList.toggle('open', open);
+    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute('aria-label', open ? '关闭目录' : '打开目录');
+    backdrop.hidden = !open;
+    if (open) {
+      var active = $('.nav-item.active', sidebar) || $('.nav-item', sidebar);
+      if (active) active.focus({ preventScroll: true });
+    } else if (restoreFocus) button.focus();
   }
 
   /* ---------- 启动 ---------- */
@@ -1165,17 +1207,28 @@
       applyTheme(cur === 'dark' ? 'light' : 'dark');
     });
     $('#menuBtn').addEventListener('click', function () {
-      $('#sidebar').classList.toggle('open');
+      setMenu(!$('#sidebar').classList.contains('open'), true);
+    });
+    $('#menuBackdrop').addEventListener('click', function () { setMenu(false, true); });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && $('#sidebar').classList.contains('open')) setMenu(false, true);
+    });
+    $('#skipLink').addEventListener('click', function (ev) {
+      ev.preventDefault();
+      $('#view').focus();
     });
     $('#view').addEventListener('click', onViewClick);
     $('#sidebar').addEventListener('click', function (ev) {
       if (ev.target.closest && ev.target.closest('a') && window.innerWidth <= 860) {
-        $('#sidebar').classList.remove('open');
+        setMenu(false, false);
       }
     });
-    window.addEventListener('hashchange', render);
+    window.addEventListener('hashchange', function () { render(); $('#view').focus({ preventScroll: true }); });
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
+    window.addEventListener('resize', function () {
+      if (window.innerWidth > 860) setMenu(false, false);
+      onScroll();
+    });
     if (!CHAPTERS.length) {
       $('#view').innerHTML = '<div class="wrap"><p class="empty">内容模块未加载。请确认 js/content/ 下的文件存在。</p></div>';
     } else {
